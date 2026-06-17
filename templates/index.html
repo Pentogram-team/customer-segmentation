@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Segmentation Engine | K-Means Dashboard</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Plotly.js Local -->
+    <script src="/static/plotly.min.js"></script>
+    
+    <!-- Custom JS Application -->
+    <script src="/static/app.js"></script>
+    
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <i class="fa-solid fa-users-gear logo-icon"></i>
+                <div class="logo-text">
+                    <h2>Segmentify</h2>
+                    <span>AI Clustering Engine</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <ul>
+                    <li class="active" data-section="dashboard-section">
+                        <a href="#"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
+                    </li>
+                    <li data-section="predictions-section">
+                        <a href="#"><i class="fa-solid fa-wand-magic-sparkles"></i> Predict Segment</a>
+                    </li>
+                    <li data-section="data-section">
+                        <a href="#"><i class="fa-solid fa-database"></i> Explore Data</a>
+                    </li>
+                </ul>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="status-indicator">
+                    <span class="pulse-dot"></span>
+                    <span class="status-text">Engine Online</span>
+                </div>
+                <div class="version-text">v1.0.0</div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header bar -->
+            <header class="top-header">
+                <div class="header-title">
+                    <h1>Customer Segmentation Analysis</h1>
+                    <p class="subtitle">K-Means Clustering & Actionable Behavioral Insights</p>
+                </div>
+                <div class="system-stats">
+                    <div class="stat-bubble">
+                        <span class="stat-label">Total Sample Size</span>
+                        <span class="stat-val" id="top-stat-samples">500</span>
+                    </div>
+                    <div class="stat-bubble">
+                        <span class="stat-label">Nulls Imputed</span>
+                        <span class="stat-val" id="top-stat-nulls">45</span>
+                    </div>
+                    <div class="stat-bubble">
+                        <span class="stat-label">Active Clusters (K)</span>
+                        <span class="stat-val text-accent" id="top-stat-k">3</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- SECTION 1: DASHBOARD -->
+            <section id="dashboard-section" class="tab-content active">
+                <div class="dashboard-grid">
+                    
+                    <!-- Controls Panel -->
+                    <div class="dashboard-card control-panel">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-sliders"></i> Engine Controls</h3>
+                            <p>Configure clustering variables</p>
+                        </div>
+                        <div class="card-body">
+                            <div class="control-group">
+                                <label for="k-slider">Number of Clusters (K): <span id="k-val-display" class="highlight-val">3</span></label>
+                                <div class="slider-container">
+                                    <input type="range" id="k-slider" min="2" max="8" value="3" class="custom-range">
+                                    <div class="range-ticks">
+                                        <span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <button id="run-cluster-btn" class="btn btn-primary">
+                                <i class="fa-solid fa-play"></i> Run Clustering
+                            </button>
+                            
+                            <div class="divider"></div>
+                            
+                            <div class="control-group">
+                                <label for="samples-input">Regenerate Synthetic Data</label>
+                                <div class="input-action-group">
+                                    <input type="number" id="samples-input" min="100" max="2000" value="500" class="custom-input">
+                                    <button id="regenerate-btn" class="btn btn-secondary">
+                                        <i class="fa-solid fa-arrows-rotate"></i> Regenerate
+                                    </button>
+                                </div>
+                                <span class="input-hint">Generates Spending, Recency, Frequency, Age, Location and introduces ~5% nulls to simulate real-world preprocessing.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Elbow Plot Panel -->
+                    <div class="dashboard-card elbow-panel">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-chart-area"></i> Determine Optimal K (Elbow Method)</h3>
+                            <p>Plotting Inertia vs. Number of Clusters to identify the elbow point</p>
+                        </div>
+                        <div class="card-body">
+                            <div id="elbow-chart" class="chart-container">
+                                <div class="chart-loader"><i class="fa-solid fa-spinner fa-spin"></i> Calculating Elbow Curve...</div>
+                            </div>
+                            <div class="chart-insight-box">
+                                <i class="fa-solid fa-circle-info info-icon"></i>
+                                <p><strong>Insight:</strong> The "elbow" represents the point where adding another cluster doesn't significantly improve the model fit (inertia drop slows down). In this dataset, the elbow point is clearly visible at <strong>K = 3</strong>.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cluster Visualizations (2D & 3D PCA) -->
+                    <div class="dashboard-card visualization-panel col-span-2">
+                        <div class="card-header viz-header">
+                            <div>
+                                <h3><i class="fa-solid fa-chart-scatter"></i> Customer Cluster Projections</h3>
+                                <p>6-Dimensional customer profiles reduced using Principal Component Analysis (PCA)</p>
+                            </div>
+                            <div class="tab-buttons">
+                                <button class="btn-tab active" data-tab="pca2d-tab"><i class="fa-solid fa-chart-simple"></i> 2D PCA Space</button>
+                                <button class="btn-tab" data-tab="pca3d-tab"><i class="fa-solid fa-cube"></i> 3D PCA Space</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div id="pca2d-tab" class="tab-pane active">
+                                <div id="cluster-chart-2d" class="chart-container large-chart">
+                                    <div class="chart-loader"><i class="fa-solid fa-spinner fa-spin"></i> Training KMeans and rendering 2D scatter plot...</div>
+                                </div>
+                            </div>
+                            <div id="pca3d-tab" class="tab-pane">
+                                <div id="cluster-chart-3d" class="chart-container large-chart">
+                                    <div class="chart-loader"><i class="fa-solid fa-spinner fa-spin"></i> Initializing 3D graphics...</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Segment Profiles Grid -->
+                    <div class="segment-profiles-container col-span-2">
+                        <h2 class="section-title"><i class="fa-solid fa-id-card"></i> Segment Profiles & Business Action Plans</h2>
+                        <div class="segment-grid" id="segment-profiles-grid">
+                            <!-- Dynamically loaded segment cards -->
+                            <div class="card-loader"><i class="fa-solid fa-spinner fa-spin"></i> Analyzing segment characteristics...</div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- SECTION 2: PREDICTION -->
+            <section id="predictions-section" class="tab-content">
+                <div class="predict-container">
+                    <div class="dashboard-card form-card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-wand-magic-sparkles"></i> Predict Customer Segment</h3>
+                            <p>Input details for a single customer to instantly classify them and determine business actions.</p>
+                        </div>
+                        <div class="card-body">
+                            <form id="prediction-form" class="prediction-grid-form">
+                                <div class="form-group">
+                                    <label for="pred-spending"><i class="fa-solid fa-wallet text-accent-cyan"></i> Annual Spending (₹)</label>
+                                    <input type="number" id="pred-spending" min="0" max="10000000" value="150000" required class="custom-input">
+                                </div>
+                                <div class="form-group">
+                                    <label for="pred-frequency"><i class="fa-solid fa-cart-shopping text-accent-violet"></i> Purchase Frequency (times/year)</label>
+                                    <input type="number" id="pred-frequency" min="1" max="100" value="20" required class="custom-input">
+                                </div>
+                                <div class="form-group">
+                                    <label for="pred-recency"><i class="fa-solid fa-calendar-days text-accent-amber"></i> Recency (days since last purchase)</label>
+                                    <input type="number" id="pred-recency" min="1" max="365" value="30" required class="custom-input">
+                                </div>
+                                <div class="form-group">
+                                    <label for="pred-order-value"><i class="fa-solid fa-receipt text-accent-emerald"></i> Average Order Value (₹)</label>
+                                    <input type="number" id="pred-order-value" min="5" max="500000" value="4500" required class="custom-input">
+                                </div>
+                                <div class="form-group">
+                                    <label for="pred-age"><i class="fa-solid fa-cake-candles"></i> Age</label>
+                                    <input type="number" id="pred-age" min="18" max="100" value="35" required class="custom-input">
+                                </div>
+                                <div class="form-group">
+                                    <label for="pred-location"><i class="fa-solid fa-location-dot"></i> Geographic Location</label>
+                                    <select id="pred-location" class="custom-select">
+                                        <option value="Tier-1 Metros">Tier-1 Metros</option>
+                                        <option value="Tier-2 Cities" selected>Tier-2 Cities</option>
+                                        <option value="Tier-3 Towns">Tier-3 Towns</option>
+                                        <option value="Rural">Rural</option>
+                                    </select>
+                                </div>
+                                <div class="form-action col-span-2">
+                                    <button type="submit" class="btn btn-primary btn-block">
+                                        <i class="fa-solid fa-magnifying-glass-chart"></i> Run Classifier
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Prediction Result Card -->
+                    <div class="dashboard-card prediction-result-card" id="pred-result-card">
+                        <div class="initial-result-state">
+                            <i class="fa-solid fa-circle-question placeholder-icon"></i>
+                            <h4>Awaiting Classification</h4>
+                            <p>Fill out and submit the customer parameters form to run the K-Means prediction model.</p>
+                        </div>
+                        <div class="active-result-state hidden">
+                            <span class="segment-badge" id="pred-result-badge">Premium</span>
+                            <h3 id="pred-result-title">Premium Customers</h3>
+                            <div class="divider"></div>
+                            
+                            <div class="pred-detail-group">
+                                <h5>Assigned Business Action</h5>
+                                <div class="action-box" id="pred-result-action">
+                                    Loyalty rewards program
+                                </div>
+                            </div>
+
+                            <div class="pred-detail-group">
+                                <h5>Segment Summary</h5>
+                                <p id="pred-result-desc">High-value elite shoppers generating maximum revenue. They exhibit high purchase frequencies and respond strongly to VIP loyalty rewards, exclusive perks, and high-touch concierge service.</p>
+                            </div>
+
+                            <div class="divider"></div>
+                            <div class="pred-detail-matrix">
+                                <div class="matrix-item">
+                                    <span>Cluster ID</span>
+                                    <strong id="pred-result-id">0</strong>
+                                </div>
+                                <div class="matrix-item">
+                                    <span>Relative Cluster Size</span>
+                                    <strong id="pred-result-pct">30.2%</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 3: EXPLORE DATA -->
+            <section id="data-section" class="tab-content">
+                <div class="dashboard-card data-table-card">
+                    <div class="card-header table-header-flex">
+                        <div>
+                            <h3><i class="fa-solid fa-table"></i> Customer Database Explorer</h3>
+                            <p>Browse preprocessed dataset records with imputed values and assigned cluster metrics</p>
+                        </div>
+                        <div class="table-actions">
+                            <input type="text" id="table-search" placeholder="Search customer ID or location..." class="custom-input table-search-input">
+                            <button id="download-csv-btn" class="btn btn-secondary"><i class="fa-solid fa-download"></i> Download CSV</button>
+                        </div>
+                    </div>
+                    <div class="card-body no-padding">
+                        <div class="table-wrapper">
+                            <table class="premium-table" id="customer-table">
+                                <thead>
+                                    <tr>
+                                        <th>Customer ID</th>
+                                        <th>Annual Spending (₹)</th>
+                                        <th>Frequency (/yr)</th>
+                                        <th>Recency (days)</th>
+                                        <th>Avg Order Val (₹)</th>
+                                        <th>Age</th>
+                                        <th>Location</th>
+                                        <th>Cluster</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="customer-table-body">
+                                    <!-- Dynamic rows loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="table-pagination">
+                            <span class="pagination-info" id="pagination-text">Showing 1 to 15 of 500 records</span>
+                            <div class="pagination-buttons">
+                                <button class="btn btn-pagination" id="prev-page-btn" disabled><i class="fa-solid fa-angle-left"></i> Previous</button>
+                                <button class="btn btn-pagination" id="next-page-btn">Next <i class="fa-solid fa-angle-right"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>
